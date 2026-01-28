@@ -1,0 +1,3877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Табель.онлайн</title>
+    
+    <!-- Supabase -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <!-- Библиотеки для экспорта -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+
+        /* Контейнеры */
+        .container {
+            max-width: 800px;
+            margin: 50px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+        
+        .container.active {
+            display: block;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 24px;
+        }
+
+        h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        /* Формы */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        /* Кнопки */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(52, 152, 219, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            margin-top: 10px;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-success {
+            background: #51cf66;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #40c057;
+        }
+        
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #ff5252;
+        }
+        
+        .btn-info {
+            background: #4dabf7;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #339af0;
+        }
+        
+        .btn-warning {
+            background: #f59f00;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background: #e67700;
+        }
+        
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            color: white;
+            margin-left: 5px;
+        }
+        
+        /* Сообщения */
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        /* Бейдж роли */
+        .user-role-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .role-admin {
+            background: #ff6b6b;
+            color: white;
+        }
+        
+        .role-engineer {
+            background: #4dabf7;
+            color: white;
+        }
+        
+        .role-master {
+            background: #51cf66;
+            color: white;
+        }
+        
+        .role-manager {
+            background: #f59f00;
+            color: white;
+        }
+        
+        /* Меню */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .menu-card {
+            background: #f8f9fa;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .menu-card:hover {
+            background: #e7f5ff;
+            border-color: #3498db;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(52, 152, 219, 0.2);
+        }
+        
+        .menu-card h2 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 20px;
+            border: none;
+            padding: 0;
+        }
+        
+        .menu-card p {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        
+        .menu-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: block;
+        }
+        
+        /* Таблицы */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        thead {
+            background: #f8f9fa;
+        }
+        
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        /* Карточки */
+        .info-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .info-card h4 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        /* Форма в строку */
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        /* Пустое состояние */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        /* Кнопка назад */
+        .back-button {
+            margin-top: 30px;
+        }
+        
+        /* Список проектов */
+        .project-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .project-item {
+            background: #f8f9fa;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .project-item:hover {
+            background: #e7f5ff;
+            border-color: #3498db;
+            transform: translateX(5px);
+        }
+        
+        .project-item-info {
+            flex: 1;
+        }
+        
+        .project-item-info h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .project-item-info p {
+            color: #999;
+            font-size: 13px;
+        }
+        
+        .project-code {
+            display: inline-block;
+            background: #e7f5ff;
+            color: #1971c2;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-family: monospace;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        
+        .project-item-delete {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        
+        .project-item-delete:hover {
+            background: #ff5252;
+        }
+
+        /* Новые стили для интерфейса проекта */
+        .app-container {
+            max-width: 100%;
+            margin: 0;
+            background: white;
+            border-radius: 0;
+            box-shadow: none;
+            overflow: hidden;
+            display: none;
+            min-height: 100vh;
+        }
+
+        .app-container.active {
+            display: block;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: white;
+            margin: 0;
+            text-align: left;
+            font-size: 24px;
+        }
+
+        .user-info {
+            font-size: 14px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .project-info {
+            font-size: 13px;
+            color: #bdc3c7;
+            margin-top: 5px;
+        }
+
+        .sidebar {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #eee;
+            overflow-x: auto;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #555;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+
+        .nav-btn.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .nav-btn:hover:not(.active) {
+            background: #f0f0f0;
+        }
+
+        .main-content {
+            padding: 30px;
+            min-height: 600px;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-primary {
+            background: #e7f5ff;
+            color: #1971c2;
+        }
+
+        .badge-success {
+            background: #ebfbee;
+            color: #2f9e44;
+        }
+
+        .badge-warning {
+            background: #fff3bf;
+            color: #e67700;
+        }
+
+        .work-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .work-item-info {
+            flex: 1;
+        }
+
+        .work-item-info strong {
+            display: block;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .work-item-info small {
+            color: #999;
+        }
+
+        .work-item-remove {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .work-item-remove:hover {
+            background: #ff5252;
+        }
+
+        .team-member {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .team-member-info {
+            flex: 1;
+        }
+
+        .team-member-info strong {
+            display: block;
+            color: #333;
+        }
+
+        .team-member-info small {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .team-member-remove {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .team-member-remove:hover {
+            background: #ff5252;
+        }
+
+        .report-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #eee;
+        }
+
+        .report-stat {
+            text-align: center;
+        }
+
+        .report-stat label {
+            display: block;
+            color: #999;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .report-stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .report-item {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .report-title h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .report-title p {
+            color: #999;
+            font-size: 13px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .date-group-header {
+            background: #3498db;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            transition: all 0.3s;
+        }
+
+        .date-group-header:hover {
+            background: #2980b9;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .date-group-header h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .date-group-header p {
+            margin: 5px 0 0 0;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .date-group-header span {
+            font-size: 20px;
+            transition: transform 0.3s;
+        }
+
+        .date-group-content {
+            display: none; /* ИЗМЕНЕНИЕ: по умолчанию свернуто */
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .close-modal {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .close-modal:hover {
+            background: #ff5252;
+        }
+
+        .access-denied {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .access-denied h3 {
+            color: #ff6b6b;
+            margin-bottom: 10px;
+        }
+
+        /* Стили для табеля */
+        .timesheet-grid {
+            display: grid;
+            grid-template-columns: auto repeat(31, 1fr);
+            gap: 1px;
+            background: #ddd;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: auto;
+            margin-top: 20px;
+        }
+
+        .timesheet-cell {
+            background: white;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            min-width: 50px;
+            cursor: default;
+        }
+
+        .timesheet-cell.clickable {
+            cursor: pointer;
+        }
+
+        .timesheet-cell.clickable:hover {
+            background: #e7f5ff !important;
+            transform: scale(1.05);
+            z-index: 1;
+            position: relative;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.5);
+        }
+
+        .timesheet-cell.header {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+            padding: 15px 10px;
+        }
+
+        .timesheet-cell.name {
+            background: #f8f9fa;
+            font-weight: 600;
+            text-align: left;
+            min-width: 150px;
+        }
+
+        .timesheet-cell.has-hours {
+            background: #ebfbee;
+            color: #2f9e44;
+            font-weight: 600;
+        }
+
+        .card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <!-- Логин -->
+    <div class="container active" id="loginContainer">
+        <h1>Табель.онлайн</h1>
+        <p style="text-align: center; color: #666; margin-bottom: 20px;">Система учета рабочего времени</p>
+        
+        <div class="error" id="errorMessage"></div>
+        <div class="success" id="successMessage"></div>
+        
+        <div id="loginForm">
+            <div class="form-group">
+                <label>Имя пользователя</label>
+                <input type="text" id="loginUsername" placeholder="Введите имя пользователя">
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" id="loginPassword" placeholder="Введите пароль">
+            </div>
+            <button class="btn btn-primary" id="loginButton">Вход</button>
+        </div>
+    </div>
+
+    <!-- Доступ к объекту (для мастеров) -->
+    <div class="container" id="projectAccessForm">
+        <h1>🏗️ Доступ к объекту</h1>
+        
+        <div class="info-card">
+            <h4>Вход по коду доступа</h4>
+            <p>Введите код доступа к объекту, который вам предоставил администратор.</p>
+        </div>
+        
+        <div class="form-group">
+            <label>Код доступа к объекту</label>
+            <input type="text" id="projectAccessCode" placeholder="Введите код доступа" maxlength="6">
+        </div>
+        
+        <button class="btn btn-primary" id="accessProjectButton" style="width: 100%; margin-bottom: 20px;">
+            Перейти к объекту
+        </button>
+        
+        <div class="back-button">
+            <button class="btn btn-secondary" onclick="backToMainMenu()">← Назад в меню</button>
+        </div>
+    </div>
+
+    <!-- Главное меню -->
+    <div class="container" id="mainMenu">
+        <h1>Табель.онлайн</h1>
+        <p style="text-align: center; color: #666; margin-bottom: 10px;">
+            Добро пожаловать, <strong id="menuUserName"></strong>!
+            <span id="menuUserRole" class="user-role-badge"></span>
+        </p>
+        <p style="text-align: center; color: #999; font-size: 13px; margin-bottom: 30px;">ООО "СКМ"</p>
+        
+        <div class="menu-grid" id="mainMenuGrid">
+            <!-- Меню будет заполнено динамически -->
+        </div>
+        
+        <button class="btn btn-secondary" id="logoutButton" style="width: 100%;">Выход</button>
+    </div>
+
+    <!-- Панель администратора -->
+    <div class="container" id="adminPanel">
+        <h1>⚙️ Панель администратора</h1>
+        
+        <div class="info-card">
+            <h4>Информация о системе</h4>
+            <p>Всего пользователей: <strong id="totalUsersCount">0</strong></p>
+        </div>
+
+        <h2>Регистрация новых пользователей</h2>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Имя пользователя</label>
+                <input type="text" id="newUserName" placeholder="Введите имя пользователя">
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" id="newUserPassword" placeholder="Введите пароль">
+            </div>
+            <div class="form-group">
+                <label>Роль пользователя</label>
+                <select id="newUserRole">
+                    <option value="engineer">Инженер</option>
+                    <option value="master">Мастер участка</option>
+                    <option value="manager">Бухгалтер/Делопроизводитель/Начальник</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <button class="btn btn-success" id="registerUserButton">Зарегистрировать пользователя</button>
+            </div>
+        </div>
+
+        <h2>Управление пользователей</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Имя пользователя</th>
+                        <th>Роль</th>
+                        <th>Дата регистрации</th>
+                        <th>Действие</th>
+                    </tr>
+                </thead>
+                <tbody id="usersList">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" id="noUsersMessage" style="display: none;">
+            <p>Нет зарегистрированных пользователей</p>
+        </div>
+
+        <div class="back-button">
+            <button class="btn btn-secondary" onclick="backToMainMenu()">← Назад в меню</button>
+        </div>
+    </div>
+
+    <!-- Объекты строительства -->
+    <div class="container" id="projectsPanel">
+        <h1>🏗️ Объекты строительства</h1>
+        
+        <div id="projectCreationSection" style="display: none;">
+            <h2>Создать новый объект</h2>
+            <div class="form-group">
+                <label>Название объекта</label>
+                <input type="text" id="newProjectName" placeholder="Например: ЖК Центральный">
+            </div>
+            <div class="form-group">
+                <label>Адрес объекта</label>
+                <input type="text" id="newProjectAddress" placeholder="Введите адрес">
+            </div>
+            <div class="form-group">
+                <label>Код доступа (4-6 цифр)</label>
+                <input type="text" id="newProjectCode" placeholder="Например: 1234" maxlength="6">
+                <small style="color: #999; font-size: 12px; display: block; margin-top: 5px;">
+                    Запомните этот код! Он понадобится для доступа к объекту
+                </small>
+            </div>
+            <button class="btn btn-success" id="createProjectButton" style="width: 100%;">+ Создать объект</button>
+        </div>
+
+        <h2>Доступные объекты</h2>
+        <div class="project-list" id="projectsList">
+            <!-- Список объектов будет заполнен динамически -->
+        </div>
+
+        <div class="empty-state" id="noProjectsMessage" style="display: none;">
+            <p>Нет созданных объектов</p>
+        </div>
+
+        <div class="back-button">
+            <button class="btn btn-secondary" onclick="backToMainMenu()">← Назад в меню</button>
+            <button class="btn btn-secondary" onclick="logout()" style="float: right;">Выход</button>
+        </div>
+    </div>
+
+    <!-- База рабочих -->
+    <div class="container" id="workersPanel">
+        <h1>👥 Общая база рабочих организации</h1>
+        
+        <div id="workersEditSection" style="display: none;">
+            <h2>Добавить нового рабочего</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>ФИО рабочего</label>
+                    <input type="text" id="globalWorkerName" placeholder="Введите ФИО (Иванов Иван Иванович)">
+                </div>
+                <div class="form-group">
+                    <button class="btn btn-success" id="addGlobalWorkerButton">+ Добавить рабочего</button>
+                </div>
+            </div>
+        </div>
+
+        <h2>Список рабочих</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ФИО</th>
+                        <th>Дата добавления</th>
+                        <th id="workersActionHeader" style="display: none;">Действие</th>
+                    </tr>
+                </thead>
+                <tbody id="globalWorkersList">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" id="noWorkersMessage" style="display: none;">
+            <p>Нет добавленных рабочих</p>
+        </div>
+
+        <div class="back-button">
+            <button class="btn btn-secondary" onclick="backToMainMenu()">← Назад в меню</button>
+        </div>
+    </div>
+
+    <!-- Основное приложение (работа с объектом) -->
+    <div class="app-container" id="appContainer">
+        <div class="header">
+            <div>
+                <h1>🏗️ <span id="projectTitle"></span></h1>
+                <div class="project-info" id="projectAddress"></div>
+            </div>
+            <div class="user-info">
+                <span>Пользователь: <strong id="currentUser"></strong> <span id="currentUserRole" class="user-role-badge"></span></span>
+                <button class="btn btn-secondary" onclick="backToProjects()">← К объектам</button>
+                <button class="btn btn-secondary" onclick="backToMainMenu()">← В меню</button>
+                <button class="btn btn-secondary" onclick="logout()">Выход</button>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="nav-buttons">
+                <button class="nav-btn" onclick="switchSection('workers')" id="navWorkers">👥 Рабочие</button>
+                <button class="nav-btn" onclick="switchSection('works')" id="navWorks">🔧 Виды работ</button>
+                <button class="nav-btn active" onclick="switchSection('report')" id="navReport">📝 Ежедневный отчет</button>
+                <button class="nav-btn" onclick="switchSection('timesheet')" id="navTimesheet">📊 Табель объекта</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Секция рабочих -->
+            <div class="section" id="workersSection">
+                <h2>Рабочие на объекте</h2>
+                
+                <div id="workersAccessDenied" class="access-denied" style="display: none;">
+                    <h3>⛔ Доступ запрещен</h3>
+                    <p>У вас нет прав для просмотра и редактирования списка рабочих.</p>
+                    <p>Обратитесь к инженеру или администратору.</p>
+                </div>
+
+                <div id="workersEditSectionProject" style="display: none;">
+                    <div style="background: #e7f5ff; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+                        <p><strong>ℹ️ Внимание:</strong> Рабочие добавляются из общей базы организации.</p>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Выбрать рабочего из общей базы</label>
+                            <select id="workerFromGlobal">
+                                <option value="">-- Выберите рабочего --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <button class="btn btn-success" id="addWorkerToProjectBtn">+ Добавить на объект</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ФИО</th>
+                                    <th>Дата добавления</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody id="projectWorkersList">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="projectWorkersEmpty" class="empty-state" style="display: none;">
+                        <p>Нет рабочих на объекте</p>
+                    </div>
+                </div>
+
+                <div id="workersViewOnlySection" style="display: none;">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ФИО</th>
+                                    <th>Дата добавления</th>
+                                </tr>
+                            </thead>
+                            <tbody id="projectWorkersListViewOnly">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="projectWorkersEmptyViewOnly" class="empty-state" style="display: none;">
+                        <p>Нет рабочих на объекте</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Секция видов работ -->
+            <div class="section" id="worksSection">
+                <h2>Виды работ на объекте</h2>
+                
+                <div id="worksAccessDenied" class="access-denied" style="display: none;">
+                    <h3>⛔ Доступ запрещен</h3>
+                    <p>У вас нет прав для просмотра и редактирования видов работ.</p>
+                    <p>Обратитесь к инженеру или администратору.</p>
+                </div>
+
+                <div id="worksEditSection" style="display: none;">
+                    <div class="info-card">
+                        <h4>Добавление видов работ</h4>
+                        <p>Здесь вы можете добавить виды работ, которые выполняются на объекте. Укажите трудоемкость в часах на единицу измерения.</p>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Наименование работы</label>
+                            <input type="text" id="workName" placeholder="Например: Разборка стен">
+                        </div>
+                        <div class="form-group">
+                            <label>Единица измерения</label>
+                            <select id="workUnit">
+                                <option value="м²">м² (квадратный метр)</option>
+                                <option value="м³">м³ (кубический метр)</option>
+                                <option value="кв.м">кв.м (площадь)</option>
+                                <option value="погонный метр">погонный метр</option>
+                                <option value="шт">шт (штук)</option>
+                                <option value="комплект">комплект</option>
+                                <option value="день">день</option>
+                                <option value="т">т (тонна)</option>
+                                <option value="кг">кг (килограмм)</option>
+                                <option value="литр">литр</option>
+                                <option value="час">час</option>
+                                <option value="смена">смена</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Трудоемкость (часы на единицу)</label>
+                            <input type="number" id="workManHours" placeholder="0,50" step="0.01" min="0">
+                            <small style="color: #999; font-size: 12px;">Например: 0,5 = 30 минут на 1 м²</small>
+                        </div>
+                        <div class="form-group">
+                            <button class="btn btn-success" id="addWorkBtn">+ Добавить работу</button>
+                        </div>
+                    </div>
+
+                    <h3>Список работ на объекте</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Наименование</th>
+                                    <th>Единица</th>
+                                    <th>Трудоемкость (ч)</th>
+                                    <th>Дата добавления</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody id="worksList">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="worksEmpty" class="empty-state" style="display: none;">
+                        <p>Нет добавленных видов работ</p>
+                        <p>Добавьте первый вид работы, используя форму выше</p>
+                    </div>
+                </div>
+
+                <div id="worksViewOnlySection" style="display: none;">
+                    <div class="info-card">
+                        <h4>Виды работ на объекте</h4>
+                        <p>Список всех видов работ, которые выполняются на объекте. Трудоемкость указана в часах на единицу измерения.</p>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Наименование</th>
+                                    <th>Единица</th>
+                                    <th>Трудоемкость (ч)</th>
+                                    <th>Дата добавления</th>
+                                </tr>
+                            </thead>
+                            <tbody id="worksListViewOnly">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="worksEmptyViewOnly" class="empty-state" style="display: none;">
+                        <p>Нет добавленных видов работ на объекте</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Секция отчетов -->
+            <div class="section active" id="reportSection">
+                <h2>Ежедневный отчет о выполненной работе</h2>
+
+                <div id="reportAccessDenied" class="access-denied" style="display: none;">
+                    <h3>⛔ Доступ запрещен</h3>
+                    <p>У вас нет прав для создания отчетов.</p>
+                    <p>Обратитесь к мастеру участка, инженеру или администратору.</p>
+                </div>
+
+                <div id="reportEditSection" style="display: none;">
+                    <div class="info-card">
+                        <h4>Создание ежедневного отчета</h4>
+                        <p>Заполните отчет о работах, выполненных бригадой за день. Укажите состав бригады и выполненные работы.</p>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Дата</label>
+                            <input type="date" id="reportDate">
+                        </div>
+                        <div class="form-group">
+                            <label>Название бригады</label>
+                            <input type="text" id="brigadeNameInput" placeholder="Например: Бригада №1">
+                        </div>
+                        <div class="form-group">
+                            <button class="btn btn-info" id="createOrUpdateBrigadeBtn">Создать/Обновить бригаду</button>
+                        </div>
+                    </div>
+
+                    <div id="brigadeSection" style="display: none;">
+                        <div class="card">
+                            <h3>Состав бригады: <span id="brigadeName"></span></h3>
+                            <div id="teamMembersList"></div>
+                            <div class="form-row" style="margin-top: 15px;">
+                                <div class="form-group">
+                                    <label>Добавить рабочего</label>
+                                    <select id="workerToAdd">
+                                        <option value="">-- Выберите рабочего --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Размер смены</label>
+                                    <select id="shiftSize">
+                                        <option value="11">Полная смена (11 часов)</option>
+                                        <option value="5.5">Половина смены (5,5 часов)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <button class="btn btn-info" id="addTeamMemberBtn">Добавить в бригаду</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3>Работы выполненные бригадой</h3>
+                            <div id="reportWorksList" style="margin-bottom: 15px;"></div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Вид работы</label>
+                                    <select id="workType">
+                                        <option value="">-- Выберите вид работы --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Объем выполненной работы</label>
+                                    <input type="number" id="workVolume" placeholder="0,00" step="0.01" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <button class="btn btn-info" id="addWorkToReportBtn">Добавить работу</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3>Расчетные параметры</h3>
+                            <div class="report-stats">
+                                <div class="report-stat">
+                                    <label>Количество рабочих</label>
+                                    <div class="report-stat-value" id="teamCount">0</div>
+                                </div>
+                                <div class="report-stat">
+                                    <label>Общая трудоемкость (часы)</label>
+                                    <div class="report-stat-value" id="totalManHours">0,00</div>
+                                </div>
+                                <div class="report-stat">
+                                    <label>Средняя нагрузка на рабочего</label>
+                                    <div class="report-stat-value" id="avgPerWorker">0,00</div>
+                                </div>
+                                <div class="report-stat">
+                                    <label>Коэффициент использования</label>
+                                    <div class="report-stat-value" id="utilizationRate">0%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="button-group">
+                            <button class="btn btn-success" id="saveReportBtn">💾 Сохранить отчет</button>
+                            <button class="btn btn-warning" id="saveDraftBtn">💾 Сохранить черновик</button>
+                            <button class="btn btn-secondary" id="clearReportBtn">Очистить форму</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="reportsList" style="margin-top: 30px;"></div>
+            </div>
+
+            <!-- Секция табеля -->
+            <div class="section" id="timesheetSection">
+                <h2>Табель учета рабочего времени по объекту</h2>
+
+                <div id="timesheetAccessDenied" class="access-denied" style="display: none;">
+                    <h3>⛔ Доступ запрещен</h3>
+                    <p>У вас нет прав для просмотра табеля.</p>
+                </div>
+
+                <div id="timesheetViewSection" style="display: none;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Месяц и год</label>
+                            <input type="month" id="timesheetMonth">
+                        </div>
+                        <div class="form-group">
+                            <button class="btn btn-info" id="updateTimesheetBtn">🔄 Обновить табель</button>
+                            <button class="btn btn-success" id="exportTimesheetBtn">📥 Экспорт в Excel</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container" id="timesheetTableContainer">
+                        <!-- Динамически заполняется -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для отчетов -->
+    <div class="modal" id="dailyReportsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📋 Отчеты за <span id="modalDate"></span></h2>
+                <button class="close-modal" onclick="closeDailyReportsModal()">✕ Закрыть</button>
+            </div>
+            <div id="dailyReportsContent">
+                <!-- Динамически заполняется -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для редактирования работы -->
+    <div class="modal" id="editWorkModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✏️ Редактирование вида работы</h2>
+                <button class="close-modal" onclick="closeEditWorkModal()">✕ Закрыть</button>
+            </div>
+            <div id="editWorkContent">
+                <div class="form-group">
+                    <label>Наименование работы</label>
+                    <input type="text" id="editWorkName" placeholder="Например: Разборка стен">
+                </div>
+                <div class="form-group">
+                    <label>Единица измерения</label>
+                    <select id="editWorkUnit">
+                        <option value="м²">м² (квадратный метр)</option>
+                        <option value="м³">м³ (кубический метр)</option>
+                        <option value="кв.м">кв.м (площадь)</option>
+                        <option value="погонный метр">погонный метр</option>
+                        <option value="шт">шт (штук)</option>
+                        <option value="комплект">комплект</option>
+                        <option value="день">день</option>
+                        <option value="т">т (тонна)</option>
+                        <option value="кг">кг (килограмм)</option>
+                        <option value="литр">литр</option>
+                        <option value="час">час</option>
+                        <option value="смена">смена</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Трудоемкость (часы на единицу)</label>
+                    <input type="number" id="editWorkManHours" placeholder="0,50" step="0.01" min="0">
+                    <small style="color: #999; font-size: 12px;">Например: 0,5 = 30 минут на 1 м²</small>
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-success" id="saveEditWorkBtn">💾 Сохранить изменения</button>
+                    <button class="btn btn-secondary" onclick="closeEditWorkModal()">Отмена</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== КОНФИГУРАЦИЯ ====================
+        const SUPABASE_URL = 'https://adeoxdlznkvhvzjycish.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_cacPZCMmhXJ8NjonYwS4Rw_rHoNYVcS';
+        
+        // Глобальные переменные
+        let supabaseClient;
+        let currentUser = null;
+        let currentUserRole = null;
+        let currentProject = null;
+        let currentBrigade = null;
+        let selectedDateForModal = null;
+        let editingWorkId = null;
+        let selectedProjectForAccess = null; // Храним ID выбранного объекта для доступа
+
+        // ==================== ИНИЦИАЛИЗАЦИЯ SUPABASE ====================
+        function initializeSupabase() {
+            try {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                console.log('Supabase успешно инициализирован!');
+                return true;
+            } catch (error) {
+                console.error('Ошибка инициализации Supabase:', error);
+                showError('Ошибка подключения к базе данных');
+                return false;
+            }
+        }
+
+        // ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
+        function formatNumber(num) {
+            if (!num && num !== 0) return '0,00';
+            return parseFloat(num).toFixed(2).replace('.', ',');
+        }
+
+        function roundToTenth(value) {
+            return Math.ceil(value * 10) / 10;
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        function showMessage(message, type = 'success') {
+            const messageDiv = document.getElementById(type === 'success' ? 'successMessage' : 'errorMessage');
+            messageDiv.textContent = message;
+            messageDiv.style.display = 'block';
+            document.getElementById(type === 'success' ? 'errorMessage' : 'successMessage').style.display = 'none';
+            
+            // Автоматически скрываем сообщение через 3 секунды
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        function hideMessage() {
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        // ==================== ФУНКЦИИ ВХОДА/ВЫХОДА ====================
+        async function login() {
+            if (!supabaseClient) {
+                showError('База данных не подключена');
+                return;
+            }
+            
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!username || !password) {
+                showError('Заполните все поля');
+                return;
+            }
+
+            try {
+                showMessage('Выполняется вход...', 'success');
+                
+                const { data, error } = await supabaseClient
+                    .from('organization_users')
+                    .select('*')
+                    .eq('username', username)
+                    .single();
+
+                if (error) {
+                    if (error.code === 'PGRST116') {
+                        showError('Пользователь не найден');
+                    } else {
+                        showError('Ошибка при входе: ' + error.message);
+                    }
+                    return;
+                }
+
+                if (data.password !== password) {
+                    showError('Неправильный пароль');
+                    return;
+                }
+
+                // Сохраняем данные пользователя
+                currentUser = username;
+                currentUserRole = data.role;
+                
+                // Обновляем интерфейс
+                document.getElementById('menuUserName').textContent = username;
+                document.getElementById('currentUser').textContent = username;
+                updateRoleBadge(data.role);
+                
+                // Показываем меню
+                showContainer('mainMenu');
+                hideMessage();
+                
+                // Обновляем меню в зависимости от роли
+                updateMainMenu();
+                
+            } catch (error) {
+                console.error('Ошибка при входе:', error);
+                showError('Ошибка соединения с сервером');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            currentUserRole = null;
+            currentProject = null;
+            selectedProjectForAccess = null;
+            
+            showContainer('loginContainer');
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            
+            hideError();
+            hideMessage();
+        }
+
+        // ==================== ОСНОВНЫЕ ФУНКЦИИ ====================
+        function showContainer(containerId) {
+            // Скрываем все контейнеры
+            document.querySelectorAll('.container').forEach(container => {
+                container.classList.remove('active');
+            });
+            
+            // Скрываем app container если он открыт
+            document.getElementById('appContainer').classList.remove('active');
+            
+            // Показываем нужный контейнер
+            document.getElementById(containerId).classList.add('active');
+        }
+
+        function backToMainMenu() {
+            showContainer('mainMenu');
+        }
+
+        function checkPermission(section) {
+            const permissions = {
+                'admin': {
+                    'create_projects': true,
+                    'manage_workers': true,
+                    'manage_works': true,
+                    'create_reports': true,
+                    'view_timesheet': true,
+                    'register_users': true,
+                    'view_all': true,
+                    'edit_all': true,
+                    'delete_reports': true,
+                    'edit_reports': true
+                },
+                'engineer': {
+                    'create_projects': false,
+                    'manage_workers': true,
+                    'manage_works': true,
+                    'create_reports': true, // ИЗМЕНЕНО: инженеры теперь могут создавать отчеты
+                    'view_timesheet': true,
+                    'register_users': false,
+                    'view_all': true,
+                    'edit_all': true, // ИЗМЕНЕНО: инженеры могут редактировать все в своем проекте
+                    'delete_reports': true,
+                    'edit_reports': true
+                },
+                'master': {
+                    'create_projects': false,
+                    'manage_workers': false,
+                    'manage_works': false,
+                    'create_reports': true,
+                    'view_timesheet': true,
+                    'register_users': false,
+                    'view_all': false,
+                    'edit_all': false,
+                    'delete_reports': true,
+                    'edit_reports': true
+                },
+                'manager': {
+                    'create_projects': false,
+                    'manage_workers': false,
+                    'manage_works': false,
+                    'create_reports': false,
+                    'view_timesheet': true,
+                    'register_users': false,
+                    'view_all': true,
+                    'edit_all': false,
+                    'delete_reports': false,
+                    'edit_reports': false
+                }
+            };
+
+            return permissions[currentUserRole] && permissions[currentUserRole][section] === true;
+        }
+
+        function updateRoleBadge(role) {
+            const badge = document.getElementById('menuUserRole');
+            const currentRoleBadge = document.getElementById('currentUserRole');
+            const roleNames = {
+                'admin': 'Администратор',
+                'engineer': 'Инженер',
+                'master': 'Мастер участка',
+                'manager': 'Бухгалтер/Руководитель'
+            };
+            
+            const roleClasses = {
+                'admin': 'role-admin',
+                'engineer': 'role-engineer',
+                'master': 'role-master',
+                'manager': 'role-manager'
+            };
+            
+            if (badge) {
+                badge.textContent = roleNames[role] || role;
+                badge.className = 'user-role-badge ' + (roleClasses[role] || '');
+            }
+            
+            if (currentRoleBadge) {
+                currentRoleBadge.textContent = roleNames[role] || role;
+                currentRoleBadge.className = 'user-role-badge ' + (roleClasses[role] || '');
+            }
+        }
+
+        function updateMainMenu() {
+            const menuGrid = document.getElementById('mainMenuGrid');
+            let menuItems = '';
+            
+            if (currentUserRole === 'admin') {
+                menuItems = `
+                    <div class="menu-card" onclick="showAdminPanel()">
+                        <div class="menu-icon">⚙️</div>
+                        <h2>Панель администратора</h2>
+                        <p>Регистрация пользователей, управление системой</p>
+                    </div>
+                    
+                    <div class="menu-card" onclick="showProjectsPanel()">
+                        <div class="menu-icon">🏗️</div>
+                        <h2>Объекты строительства</h2>
+                        <p>Управление объектами строительства</p>
+                    </div>
+                    
+                    <div class="menu-card" onclick="showWorkersPanel()">
+                        <div class="menu-icon">👥</div>
+                        <h2>Рабочие</h2>
+                        <p>Общая база рабочих организации</p>
+                    </div>
+                `;
+            }
+            else if (currentUserRole === 'engineer') {
+                menuItems = `
+                    <div class="menu-card" onclick="showProjectsPanel()">
+                        <div class="menu-icon">🏗️</div>
+                        <h2>Объекты строительства</h2>
+                        <p>Просмотр объектов строительства. Войдите по коду доступа</p>
+                    </div>
+                    
+                    <div class="menu-card" onclick="showWorkersPanel()">
+                        <div class="menu-icon">👥</div>
+                        <h2>Рабочие</h2>
+                        <p>Общая база рабочих организации</p>
+                    </div>
+                `;
+            }
+            else if (currentUserRole === 'master') {
+                menuItems = `
+                    <div class="menu-card" onclick="showProjectsPanel()">
+                        <div class="menu-icon">🏗️</div>
+                        <h2>Объекты строительства</h2>
+                        <p>Просмотр объектов строительства. Войдите по коду доступа</p>
+                    </div>
+                `;
+            }
+            else if (currentUserRole === 'manager') {
+                menuItems = `
+                    <div class="menu-card" onclick="showProjectsPanel()">
+                        <div class="menu-icon">🏗️</div>
+                        <h2>Объекты строительства</h2>
+                        <p>Просмотр объектов строительства</p>
+                    </div>
+                    
+                    <div class="menu-card" onclick="showWorkersPanel()">
+                        <div class="menu-icon">👥</div>
+                        <h2>Рабочие</h2>
+                        <p>Просмотр базы рабочих организации</p>
+                    </div>
+                `;
+            }
+            
+            menuGrid.innerHTML = menuItems;
+        }
+
+        // ==================== ФУНКЦИИ АДМИН ПАНЕЛИ ====================
+        async function showAdminPanel() {
+            if (currentUserRole !== 'admin') {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            showContainer('adminPanel');
+            refreshAdminPanel();
+        }
+
+        async function refreshAdminPanel() {
+            try {
+                // Получаем статистику
+                const { count: usersCount, error: countError } = await supabaseClient
+                    .from('organization_users')
+                    .select('*', { count: 'exact', head: true });
+                
+                if (countError) throw countError;
+                
+                document.getElementById('totalUsersCount').textContent = usersCount || 0;
+                
+                // Получаем список пользователей
+                const { data: users, error: usersError } = await supabaseClient
+                    .from('organization_users')
+                    .select('*')
+                    .order('username');
+                
+                if (usersError) throw usersError;
+                
+                const usersList = document.getElementById('usersList');
+                const noUsersMessage = document.getElementById('noUsersMessage');
+                
+                if (!users || users.length === 0) {
+                    usersList.innerHTML = '';
+                    noUsersMessage.style.display = 'block';
+                    return;
+                }
+                
+                noUsersMessage.style.display = 'none';
+                
+                const roleNames = {
+                    'admin': 'Администратор',
+                    'engineer': 'Инженер',
+                    'master': 'Мастер участка',
+                    'manager': 'Бухгалтер/Руководитель'
+                };
+                
+                usersList.innerHTML = users.map(user => {
+                    const registeredAt = new Date(user.registered_at).toLocaleString('ru-RU');
+                    const isCurrentUser = user.username === currentUser;
+                    const isMainAdmin = user.username === 'Админ';
+                    
+                    return `
+                        <tr>
+                            <td>${user.username} ${isCurrentUser ? '<strong>(Вы)</strong>' : ''}</td>
+                            <td>${roleNames[user.role] || user.role}</td>
+                            <td>${registeredAt}</td>
+                            <td>
+                                ${!isCurrentUser && !isMainAdmin ? `
+                                    <button class="btn-sm btn-danger" onclick="deleteUser('${user.username}')">Удалить</button>
+                                ` : '<span style="color: #999;">-</span>'}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки админ панели:', error);
+                showError('Ошибка загрузки данных');
+            }
+        }
+
+        async function registerNewUser() {
+            if (currentUserRole !== 'admin') {
+                showError('Доступ запрещен');
+                return;
+            }
+        
+            const username = document.getElementById('newUserName').value.trim();
+            const password = document.getElementById('newUserPassword').value;
+            const role = document.getElementById('newUserRole').value;
+        
+            if (!username || !password) {
+                showError('Заполните все поля');
+                return;
+            }
+        
+            try {
+                // Проверяем существование пользователя
+                const { data: existingUser } = await supabaseClient
+                    .from('organization_users')
+                    .select('id')
+                    .eq('username', username)
+                    .single();
+        
+                if (existingUser) {
+                    showError('Пользователь с таким именем уже существует');
+                    return;
+                }
+        
+                const { error } = await supabaseClient
+                    .from('organization_users')
+                    .insert([{
+                        username: username,
+                        password: password,
+                        role: role,
+                        registered_by: currentUser
+                    }]);
+        
+                if (error) throw error;
+        
+                // Очищаем форму
+                document.getElementById('newUserName').value = '';
+                document.getElementById('newUserPassword').value = '';
+                
+                showMessage('Пользователь зарегистрирован успешно!', 'success');
+                refreshAdminPanel();
+                
+            } catch (error) {
+                console.error('Ошибка регистрации:', error);
+                showError('Ошибка регистрации пользователя: ' + error.message);
+            }
+        }
+
+        async function deleteUser(username) {
+            if (currentUserRole !== 'admin') {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            if (username === 'Админ') {
+                showError('Нельзя удалить главного администратора');
+                return;
+            }
+            
+            if (username === currentUser) {
+                showError('Нельзя удалить самого себя');
+                return;
+            }
+            
+            if (!confirm(`Удалить пользователя "${username}"?`)) return;
+            
+            try {
+                const { error } = await supabaseClient
+                    .from('organization_users')
+                    .delete()
+                    .eq('username', username);
+        
+                if (error) throw error;
+                
+                showMessage(`Пользователь "${username}" удален`, 'success');
+                refreshAdminPanel();
+                
+            } catch (error) {
+                console.error('Ошибка удаления:', error);
+                showError('Ошибка удаления пользователя');
+            }
+        }
+
+        // ==================== ФУНКЦИИ ОБЪЕКТОВ СТРОИТЕЛЬСТВА ====================
+        async function showProjectsPanel() {
+            // ВСЕ пользователи могут видеть объекты
+            showContainer('projectsPanel');
+            refreshProjectsList();
+            
+            // Показываем/скрываем секцию создания - ТОЛЬКО для администратора
+            const projectCreationSection = document.getElementById('projectCreationSection');
+            if (currentUserRole === 'admin') {
+                projectCreationSection.style.display = 'block';
+            } else {
+                projectCreationSection.style.display = 'none';
+            }
+        }
+
+        async function refreshProjectsList() {
+            try {
+                const { data: projects, error } = await supabaseClient
+                    .from('projects')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                
+                if (error) throw error;
+                
+                const projectsList = document.getElementById('projectsList');
+                const noProjectsMessage = document.getElementById('noProjectsMessage');
+                
+                if (!projects || projects.length === 0) {
+                    projectsList.innerHTML = '';
+                    noProjectsMessage.style.display = 'block';
+                    return;
+                }
+                
+                noProjectsMessage.style.display = 'none';
+                
+                projectsList.innerHTML = projects.map(project => {
+                    const createdAt = new Date(project.created_at).toLocaleString('ru-RU');
+                    const canDelete = currentUserRole === 'admin'; // Только админы могут удалять
+                    
+                    // Определяем, что показывать для разных ролей
+                    let clickAction = '';
+                    let deleteButton = '';
+                    
+                    if (currentUserRole === 'admin') {
+                        // Админ видит коды и может выбирать объект
+                        clickAction = `onclick="selectProject('${project.id}')"`;
+                        deleteButton = canDelete ? `<button class="project-item-delete" onclick="event.stopPropagation(); deleteProject('${project.id}')">Удалить</button>` : '';
+                    } else if (currentUserRole === 'engineer') {
+                        // ИНЖЕНЕР должен вводить код доступа
+                        clickAction = `onclick="accessProjectByCodeFromList('${project.id}')"`;
+                    } else if (currentUserRole === 'master') {
+                        // Мастер должен вводить код доступа
+                        clickAction = `onclick="accessProjectByCodeFromList('${project.id}')"`;
+                    } else if (currentUserRole === 'manager') {
+                        // БУХГАЛТЕР может заходить без кода
+                        clickAction = `onclick="selectProject('${project.id}')"`;
+                        deleteButton = '';
+                    }
+                    
+                    // Форматируем название объекта в зависимости от роли
+                    let projectName = project.name;
+                    if (currentUserRole === 'admin') {
+                        projectName += ` <span class="project-code">Код: ${project.access_code}</span>`;
+                    } else if (currentUserRole === 'engineer') {
+                        // Инженеры видят название объекта без кода
+                        projectName = project.name;
+                    }
+                    
+                    return `
+                        <div class="project-item" ${clickAction}>
+                            <div class="project-item-info">
+                                <h3>${projectName}</h3>
+                                <p>📍 ${project.address}</p>
+                                <p style="font-size: 12px; color: #ccc;">Создан: ${createdAt} (${project.created_by})</p>
+                            </div>
+                            ${deleteButton}
+                        </div>
+                    `;
+                }).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки проектов:', error);
+                showError('Ошибка загрузки объектов');
+            }
+        }
+
+        // Функция для входа по коду из списка объектов
+        function accessProjectByCodeFromList(projectId) {
+            // Сохраняем ID выбранного объекта
+            selectedProjectForAccess = projectId;
+            
+            // Очищаем поле ввода кода
+            document.getElementById('projectAccessCode').value = '';
+            
+            // Показываем форму ввода кода
+            showContainer('projectAccessForm');
+        }
+
+        async function accessProjectByCode() {
+            const code = document.getElementById('projectAccessCode').value.trim();
+            
+            if (!code) {
+                showError('Введите код доступа');
+                return;
+            }
+
+            try {
+                // Получаем объект по коду
+                const { data: project, error } = await supabaseClient
+                    .from('projects')
+                    .select('*')
+                    .eq('access_code', code)
+                    .single();
+                
+                if (error) {
+                    if (error.code === 'PGRST116') {
+                        showError('Код доступа неверный');
+                    } else {
+                        showError('Ошибка поиска объекта: ' + error.message);
+                    }
+                    return;
+                }
+
+                // Если у нас есть selectedProjectForAccess, проверяем совпадает ли он с найденным объектом
+                if (selectedProjectForAccess && project.id !== selectedProjectForAccess) {
+                    showError('Код доступа не подходит к выбранному объекту');
+                    return;
+                }
+
+                currentProject = project;
+                selectedProjectForAccess = null;
+                
+                // Показываем интерфейс работы с объектом
+                document.getElementById('appContainer').classList.add('active');
+                document.getElementById('projectAccessForm').classList.remove('active');
+                document.getElementById('projectTitle').textContent = project.name;
+                document.getElementById('projectAddress').textContent = `📍 ${project.address} (Код: ${project.access_code})`;
+                
+                // Обновляем навигацию
+                updateProjectNavigation();
+                refreshAllUI();
+                
+            } catch (error) {
+                console.error('Ошибка доступа к проекту:', error);
+                showError('Код доступа неверный');
+            }
+        }
+
+        async function createProject() {
+            // ТОЛЬКО администратор может создавать объекты
+            if (currentUserRole !== 'admin') {
+                showError('Доступ запрещен. Только администратор может создавать объекты.');
+                return;
+            }
+        
+            const name = document.getElementById('newProjectName').value.trim();
+            const address = document.getElementById('newProjectAddress').value.trim();
+            const code = document.getElementById('newProjectCode').value.trim();
+        
+            if (!name || !address || !code) {
+                showError('Заполните все поля');
+                return;
+            }
+        
+            if (!/^\d{4,6}$/.test(code) && currentUserRole === 'admin') {
+                showError('Код доступа должен содержать 4-6 цифр');
+                return;
+            }
+        
+            try {
+                // Проверяем уникальность кода
+                const { data: existingProject } = await supabaseClient
+                    .from('projects')
+                    .select('id')
+                    .eq('access_code', code)
+                    .single();
+        
+                if (existingProject) {
+                    showError('Объект с таким кодом доступа уже существует');
+                    return;
+                }
+        
+                const { error } = await supabaseClient
+                    .from('projects')
+                    .insert([{
+                        name: name,
+                        address: address,
+                        access_code: code,
+                        created_by: currentUser
+                    }]);
+        
+                if (error) throw error;
+        
+                // Очищаем форму
+                document.getElementById('newProjectName').value = '';
+                document.getElementById('newProjectAddress').value = '';
+                document.getElementById('newProjectCode').value = '';
+                
+                showMessage(`Объект создан успешно! Код доступа: ${code}`, 'success');
+                refreshProjectsList();
+                
+            } catch (error) {
+                console.error('Ошибка создания проекта:', error);
+                showError('Ошибка создания объекта');
+            }
+        }
+
+        async function deleteProject(projectId) {
+            if (currentUserRole !== 'admin') {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            if (!confirm('Удалить объект? Все данные будут потеряны.')) return;
+        
+            try {
+                const { error } = await supabaseClient
+                    .from('projects')
+                    .delete()
+                    .eq('id', projectId);
+        
+                if (error) throw error;
+                
+                showMessage('Объект удален', 'success');
+                refreshProjectsList();
+                
+            } catch (error) {
+                console.error('Ошибка удаления проекта:', error);
+                showError('Ошибка удаления объекта');
+            }
+        }
+
+        async function selectProject(projectId) {
+            // Эта функция теперь для администратора и бухгалтера
+            if (currentUserRole !== 'admin' && currentUserRole !== 'manager') {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            try {
+                const { data: project, error } = await supabaseClient
+                    .from('projects')
+                    .select('*')
+                    .eq('id', projectId)
+                    .single();
+                
+                if (error) throw error;
+                
+                currentProject = project;
+                
+                // Показываем интерфейс работы с объектом
+                document.getElementById('appContainer').classList.add('active');
+                document.getElementById('projectsPanel').classList.remove('active');
+                document.getElementById('projectTitle').textContent = project.name;
+                document.getElementById('projectAddress').textContent = `📍 ${project.address} (Код: ${project.access_code})`;
+                
+                // Обновляем навигацию
+                updateProjectNavigation();
+                refreshAllUI();
+                
+            } catch (error) {
+                console.error('Ошибка загрузки проекта:', error);
+                showError('Ошибка загрузки объекта');
+            }
+        }
+
+        // ==================== ФУНКЦИИ БАЗЫ РАБОЧИХ ====================
+        async function showWorkersPanel() {
+            // Проверяем права доступа
+            if (!checkPermission('manage_workers') && !checkPermission('view_all')) {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            showContainer('workersPanel');
+            refreshGlobalWorkersList();
+            
+            // Показываем/скрываем секцию редактирования
+            const workersEditSection = document.getElementById('workersEditSection');
+            const workersActionHeader = document.getElementById('workersActionHeader');
+            
+            if (checkPermission('manage_workers')) {
+                workersEditSection.style.display = 'block';
+                workersActionHeader.style.display = 'table-cell';
+            } else {
+                workersEditSection.style.display = 'none';
+                workersActionHeader.style.display = 'none';
+            }
+        }
+
+        async function refreshGlobalWorkersList() {
+            try {
+                const { data: workers, error } = await supabaseClient
+                    .from('global_workers')
+                    .select('*')
+                    .order('name');
+                
+                if (error) throw error;
+                
+                const workersList = document.getElementById('globalWorkersList');
+                const noWorkersMessage = document.getElementById('noWorkersMessage');
+                
+                if (!workers || workers.length === 0) {
+                    workersList.innerHTML = '';
+                    noWorkersMessage.style.display = 'block';
+                    return;
+                }
+                
+                noWorkersMessage.style.display = 'none';
+                
+                const canEdit = checkPermission('manage_workers');
+                
+                workersList.innerHTML = workers.map(worker => {
+                    const createdAt = new Date(worker.created_at).toLocaleDateString('ru-RU');
+                    
+                    return `
+                        <tr>
+                            <td>${worker.name}</td>
+                            <td>${createdAt} (${worker.created_by || 'система'})</td>
+                            <td>
+                                ${canEdit ? `
+                                    <button class="btn-sm btn-info" onclick="editGlobalWorker('${worker.id}', '${worker.name}')">Изменить</button>
+                                    <button class="btn-sm btn-danger" onclick="deleteGlobalWorker('${worker.id}')">Удалить</button>
+                                ` : ''}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки рабочих:', error);
+                showError('Ошибка загрузки списка рабочих');
+            }
+        }
+
+        async function addGlobalWorker() {
+            if (!checkPermission('manage_workers')) {
+                showError('Доступ запрещен');
+                return;
+            }
+        
+            const name = document.getElementById('globalWorkerName').value.trim();
+            
+            if (!name) {
+                showError('Введите ФИО рабочего');
+                return;
+            }
+        
+            try {
+                // Проверяем существование рабочего
+                const { data: existingWorker } = await supabaseClient
+                    .from('global_workers')
+                    .select('id')
+                    .ilike('name', name)
+                    .single();
+        
+                if (existingWorker) {
+                    showError('Рабочий с таким именем уже существует');
+                    return;
+                }
+        
+                const { error } = await supabaseClient
+                    .from('global_workers')
+                    .insert([{
+                        name: name,
+                        created_by: currentUser
+                    }]);
+        
+                if (error) throw error;
+        
+                // Очищаем форму
+                document.getElementById('globalWorkerName').value = '';
+                
+                showMessage('Рабочий добавлен успешно!', 'success');
+                refreshGlobalWorkersList();
+                
+            } catch (error) {
+                console.error('Ошибка добавления рабочего:', error);
+                showError('Ошибка добавления рабочего');
+            }
+        }
+
+        async function editGlobalWorker(workerId, currentName) {
+            if (!checkPermission('manage_workers')) {
+                showError('Доступ запрещен');
+                return;
+            }
+        
+            const newName = prompt('Введите новое ФИО рабочего:', currentName);
+            if (!newName || !newName.trim()) return;
+        
+            try {
+                // Проверяем уникальность нового имени
+                const { data: existingWorker } = await supabaseClient
+                    .from('global_workers')
+                    .select('id')
+                    .ilike('name', newName.trim())
+                    .neq('id', workerId)
+                    .single();
+        
+                if (existingWorker) {
+                    showError('Рабочий с таким именем уже существует');
+                    return;
+                }
+        
+                const { error } = await supabaseClient
+                    .from('global_workers')
+                    .update({ name: newName.trim() })
+                    .eq('id', workerId);
+        
+                if (error) throw error;
+                
+                showMessage('ФИО рабочего изменено', 'success');
+                refreshGlobalWorkersList();
+                
+            } catch (error) {
+                console.error('Ошибка редактирования:', error);
+                showError('Ошибка редактирования рабочего');
+            }
+        }
+
+        async function deleteGlobalWorker(workerId) {
+            if (!checkPermission('manage_workers')) {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            if (!confirm('Удалить рабочего из базы организации?')) return;
+            
+            try {
+                const { error } = await supabaseClient
+                    .from('global_workers')
+                    .delete()
+                    .eq('id', workerId);
+        
+                if (error) throw error;
+                
+                showMessage('Рабочий удален', 'success');
+                refreshGlobalWorkersList();
+                
+            } catch (error) {
+                console.error('Ошибка удаления:', error);
+                showError('Ошибка удаления рабочего');
+            }
+        }
+
+        // ==================== ФУНКЦИИ РАБОТЫ С ПРОЕКТОМ ====================
+        function showProjectAccessForm() {
+            selectedProjectForAccess = null;
+            showContainer('projectAccessForm');
+        }
+
+        function backToProjects() {
+            currentProject = null;
+            selectedProjectForAccess = null;
+            document.getElementById('appContainer').classList.remove('active');
+            showContainer('projectsPanel');
+        }
+
+        function switchSection(sectionName) {
+            // Скрываем все секции
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            // Активируем выбранную секцию
+            document.getElementById(sectionName + 'Section').classList.add('active');
+            document.getElementById('nav' + sectionName.charAt(0).toUpperCase() + sectionName.slice(1)).classList.add('active');
+            
+            // Обновляем контент секции
+            if (sectionName === 'workers') {
+                refreshProjectWorkersList();
+            } else if (sectionName === 'works') {
+                refreshWorksList();
+            } else if (sectionName === 'report') {
+                refreshReportUI();
+            } else if (sectionName === 'timesheet') {
+                updateTimesheet();
+            }
+        }
+
+        function updateProjectNavigation() {
+            if (!currentProject) return;
+            
+            const navWorkers = document.getElementById('navWorkers');
+            const navWorks = document.getElementById('navWorks');
+            const navReport = document.getElementById('navReport');
+            const navTimesheet = document.getElementById('navTimesheet');
+            
+            // Скрываем или показываем кнопки в зависимости от прав
+            navWorkers.style.display = checkPermission('view_all') || checkPermission('manage_workers') ? 'inline-block' : 'none';
+            navWorks.style.display = checkPermission('view_all') || checkPermission('manage_works') ? 'inline-block' : 'none';
+            navReport.style.display = checkPermission('view_all') || checkPermission('create_reports') ? 'inline-block' : 'none';
+            navTimesheet.style.display = checkPermission('view_all') || checkPermission('view_timesheet') ? 'inline-block' : 'none';
+            
+            // Обновляем доступ к разделам внутри проекта
+            updateProjectSections();
+        }
+
+        function updateProjectSections() {
+            if (!currentProject) return;
+            
+            // Рабочие
+            const workersAccessDenied = document.getElementById('workersAccessDenied');
+            const workersEditSection = document.getElementById('workersEditSectionProject');
+            const workersViewOnlySection = document.getElementById('workersViewOnlySection');
+            
+            if (checkPermission('manage_workers')) {
+                workersAccessDenied.style.display = 'none';
+                workersEditSection.style.display = 'block';
+                workersViewOnlySection.style.display = 'none';
+            } else if (checkPermission('view_all')) {
+                workersAccessDenied.style.display = 'none';
+                workersEditSection.style.display = 'none';
+                workersViewOnlySection.style.display = 'block';
+                refreshProjectWorkersListViewOnly();
+            } else {
+                workersAccessDenied.style.display = 'block';
+                workersEditSection.style.display = 'none';
+                workersViewOnlySection.style.display = 'none';
+            }
+            
+            // Виды работ
+            const worksAccessDenied = document.getElementById('worksAccessDenied');
+            const worksEditSection = document.getElementById('worksEditSection');
+            const worksViewOnlySection = document.getElementById('worksViewOnlySection');
+            
+            if (checkPermission('manage_works')) {
+                worksAccessDenied.style.display = 'none';
+                worksEditSection.style.display = 'block';
+                worksViewOnlySection.style.display = 'none';
+            } else if (checkPermission('view_all')) {
+                worksAccessDenied.style.display = 'none';
+                worksEditSection.style.display = 'none';
+                worksViewOnlySection.style.display = 'block';
+                refreshWorksListViewOnly();
+            } else {
+                worksAccessDenied.style.display = 'block';
+                worksEditSection.style.display = 'none';
+                worksViewOnlySection.style.display = 'none';
+            }
+            
+            // Отчеты
+            const reportAccessDenied = document.getElementById('reportAccessDenied');
+            const reportEditSection = document.getElementById('reportEditSection');
+            
+            // ИЗМЕНЕНО: теперь инженеры могут создавать и редактировать отчеты
+            if (checkPermission('create_reports') || checkPermission('edit_all')) {
+                reportAccessDenied.style.display = 'none';
+                reportEditSection.style.display = 'block';
+            } else if (checkPermission('view_all')) {
+                reportAccessDenied.style.display = 'none';
+                reportEditSection.style.display = 'none';
+            } else {
+                reportAccessDenied.style.display = 'block';
+                reportEditSection.style.display = 'none';
+            }
+            
+            // Табель
+            const timesheetAccessDenied = document.getElementById('timesheetAccessDenied');
+            const timesheetViewSection = document.getElementById('timesheetViewSection');
+            
+            if (checkPermission('view_timesheet') || checkPermission('view_all') || checkPermission('edit_all')) {
+                timesheetAccessDenied.style.display = 'none';
+                timesheetViewSection.style.display = 'block';
+            } else {
+                timesheetAccessDenied.style.display = 'block';
+                timesheetViewSection.style.display = 'none';
+            }
+        }
+
+        // ==================== РАБОЧИЕ В ПРОЕКТЕ ====================
+        async function refreshProjectWorkersList() {
+            if (!currentProject) return;
+            
+            try {
+                // Получаем всех рабочих из глобальной базы
+                const { data: allWorkers, error: allWorkersError } = await supabaseClient
+                    .from('global_workers')
+                    .select('*')
+                    .order('name');
+                
+                if (allWorkersError) throw allWorkersError;
+                
+                // Получаем рабочих проекта
+                const { data: projectWorkers, error: workersError } = await supabaseClient
+                    .from('project_workers')
+                    .select('worker_id')
+                    .eq('project_id', currentProject.id);
+                
+                if (workersError) throw workersError;
+                
+                const addedWorkerIds = projectWorkers.map(pw => pw.worker_id);
+                
+                // Обновляем селект
+                const workerSelect = document.getElementById('workerFromGlobal');
+                workerSelect.innerHTML = '<option value="">-- Выберите рабочего --</option>';
+                
+                allWorkers.forEach(worker => {
+                    if (!addedWorkerIds.includes(worker.id)) {
+                        const option = document.createElement('option');
+                        option.value = worker.id;
+                        option.textContent = worker.name;
+                        workerSelect.appendChild(option);
+                    }
+                });
+                
+                // Получаем полную информацию о рабочих проекта для таблицы
+                const projectWorkersInfo = allWorkers.filter(w => addedWorkerIds.includes(w.id));
+                
+                // Обновляем таблицу
+                const workersList = document.getElementById('projectWorkersList');
+                const emptyState = document.getElementById('projectWorkersEmpty');
+                
+                if (projectWorkersInfo.length === 0) {
+                    workersList.innerHTML = '';
+                    emptyState.style.display = 'block';
+                    return;
+                }
+                
+                emptyState.style.display = 'none';
+                
+                workersList.innerHTML = projectWorkersInfo.map(worker => {
+                    const addedAt = new Date(worker.created_at).toLocaleDateString('ru-RU');
+                    
+                    return `
+                        <tr>
+                            <td>${worker.name}</td>
+                            <td>${addedAt}</td>
+                            <td>
+                                <button class="btn-sm btn-danger" onclick="removeWorkerFromProject('${worker.id}', '${worker.name}')">Удалить с объекта</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки рабочих проекта:', error);
+                showError('Ошибка загрузки списка рабочих');
+            }
+        }
+
+        async function refreshProjectWorkersListViewOnly() {
+            if (!currentProject) return;
+            
+            try {
+                // Получаем всех рабочих
+                const { data: allWorkers, error: allError } = await supabaseClient
+                    .from('global_workers')
+                    .select('*')
+                    .order('name');
+                
+                if (allError) throw allError;
+                
+                // Получаем ID рабочих проекта
+                const { data: projectWorkers, error: workersError } = await supabaseClient
+                    .from('project_workers')
+                    .select('worker_id')
+                    .eq('project_id', currentProject.id);
+                
+                if (workersError) throw workersError;
+                
+                const addedWorkerIds = projectWorkers.map(pw => pw.worker_id);
+                const projectWorkersInfo = allWorkers.filter(w => addedWorkerIds.includes(w.id));
+                
+                // Обновляем таблицу
+                const workersList = document.getElementById('projectWorkersListViewOnly');
+                const emptyState = document.getElementById('projectWorkersEmptyViewOnly');
+                
+                if (projectWorkersInfo.length === 0) {
+                    workersList.innerHTML = '';
+                    emptyState.style.display = 'block';
+                    return;
+                }
+                
+                emptyState.style.display = 'none';
+                
+                workersList.innerHTML = projectWorkersInfo.map(worker => {
+                    const addedAt = new Date(worker.created_at).toLocaleDateString('ru-RU');
+                    
+                    return `
+                        <tr>
+                            <td>${worker.name}</td>
+                            <td>${addedAt}</td>
+                        </tr>
+                    `;
+                }).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки рабочих проекта:', error);
+                showError('Ошибка загрузки списка рабочих');
+            }
+        }
+
+        async function addWorkerToProject() {
+            if (!currentProject) {
+                showError('Проект не выбран');
+                return;
+            }
+            
+            if (!checkPermission('manage_workers')) {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            const workerSelect = document.getElementById('workerFromGlobal');
+            const workerId = workerSelect.value;
+            
+            if (!workerId) {
+                showError('Выберите рабочего');
+                return;
+            }
+            
+            try {
+                // Проверяем, не добавлен ли уже этот рабочий
+                const { data: existingWorker, error: checkError } = await supabaseClient
+                    .from('project_workers')
+                    .select('id')
+                    .eq('project_id', currentProject.id)
+                    .eq('worker_id', workerId)
+                    .single();
+                
+                if (existingWorker) {
+                    showError('Этот рабочий уже добавлен на объект');
+                    return;
+                }
+                
+                // Добавляем рабочего в проект
+                const { error } = await supabaseClient
+                    .from('project_workers')
+                    .insert([{
+                        project_id: currentProject.id,
+                        worker_id: workerId
+                    }]);
+                
+                if (error) throw error;
+                
+                // Обновляем список
+                refreshProjectWorkersList();
+                showMessage('Рабочий добавлен на объект', 'success');
+                
+                // Очищаем селект
+                workerSelect.value = '';
+                
+            } catch (error) {
+                console.error('Ошибка добавления рабочего:', error);
+                if (error.code === 'PGRST116') {
+                    // Рабочий еще не добавлен - это нормально
+                } else {
+                    showError('Ошибка добавления рабочего на объект: ' + error.message);
+                    return;
+                }
+            }
+        }
+
+        async function removeWorkerFromProject(workerId, workerName) {
+            if (!checkPermission('manage_workers')) {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            if (!confirm(`Удалить рабочего "${workerName}" с объекта?`)) return;
+            
+            try {
+                const { error } = await supabaseClient
+                    .from('project_workers')
+                    .delete()
+                    .eq('project_id', currentProject.id)
+                    .eq('worker_id', workerId);
+                
+                if (error) throw error;
+                
+                // Обновляем список
+                refreshProjectWorkersList();
+                showMessage('Рабочий удален с объекта', 'success');
+                
+            } catch (error) {
+                console.error('Ошибка удаления рабочего:', error);
+                showError('Ошибка удаления рабочего с объекта');
+            }
+        }
+
+        // ==================== ВИДЫ РАБОТ ====================
+        async function refreshWorksList() {
+            if (!currentProject) return;
+            
+            try {
+                const { data: works, error } = await supabaseClient
+                    .from('project_works')
+                    .select('*')
+                    .eq('project_id', currentProject.id)
+                    .order('created_at', { ascending: false });
+                
+                if (error) throw error;
+                
+                const worksList = document.getElementById('worksList');
+                const emptyState = document.getElementById('worksEmpty');
+                const viewOnlyList = document.getElementById('worksListViewOnly');
+                const viewOnlyEmpty = document.getElementById('worksEmptyViewOnly');
+                
+                if (!works || works.length === 0) {
+                    worksList.innerHTML = '';
+                    emptyState.style.display = 'block';
+                    if (viewOnlyList) {
+                        viewOnlyList.innerHTML = '';
+                        viewOnlyEmpty.style.display = 'block';
+                    }
+                    return;
+                }
+                
+                emptyState.style.display = 'none';
+                if (viewOnlyEmpty) viewOnlyEmpty.style.display = 'none';
+                
+                // Сортируем по алфавиту для удобства
+                works.sort((a, b) => a.name.localeCompare(b.name));
+                
+                // Таблица для редактирования
+                worksList.innerHTML = works.map(work => {
+                    const createdAt = new Date(work.created_at).toLocaleDateString('ru-RU');
+                    const manHours = parseFloat(work.man_hours);
+                    
+                    // Определяем цвет баджа в зависимости от трудоемкости
+                    let badgeClass = 'badge-primary';
+                    if (manHours > 2) badgeClass = 'badge-warning';
+                    if (manHours > 5) badgeClass = 'badge-success';
+                    
+                    return `
+                        <tr>
+                            <td>${work.name}</td>
+                            <td><span class="badge ${badgeClass}">${work.unit}</span></td>
+                            <td><strong>${formatNumber(work.man_hours)}</strong></td>
+                            <td>${createdAt} (${work.created_by})</td>
+                            <td>
+                                <button class="btn-sm btn-info" onclick="openEditWorkModal('${work.id}', '${work.name}', '${work.unit}', ${work.man_hours})">Изменить</button>
+                                <button class="btn-sm btn-danger" onclick="deleteWork('${work.id}', '${work.name}')">Удалить</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                
+                // Таблица для просмотра (только чтение)
+                if (viewOnlyList) {
+                    viewOnlyList.innerHTML = works.map(work => {
+                        const createdAt = new Date(work.created_at).toLocaleDateString('ru-RU');
+                        const manHours = parseFloat(work.man_hours);
+                        
+                        let badgeClass = 'badge-primary';
+                        if (manHours > 2) badgeClass = 'badge-warning';
+                        if (manHours > 5) badgeClass = 'badge-success';
+                        
+                        return `
+                            <tr>
+                                <td>${work.name}</td>
+                                <td><span class="badge ${badgeClass}">${work.unit}</span></td>
+                                <td><strong>${formatNumber(work.man_hours)}</strong></td>
+                                <td>${createdAt}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+                
+                // Обновляем селект в отчетах
+                updateWorkTypeSelectForReports();
+                
+            } catch (error) {
+                console.error('Ошибка загрузки видов работ:', error);
+                showError('Ошибка загрузки списка работ');
+            }
+        }
+
+        async function refreshWorksListViewOnly() {
+            // Эта функция вызывается из updateProjectSections
+            // Просто вызываем refreshWorksList, который обновляет обе таблицы
+            refreshWorksList();
+        }
+
+        async function addWork() {
+            if (!currentProject) {
+                showError('Проект не выбран');
+                return;
+            }
+            
+            if (!checkPermission('manage_works')) {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            const name = document.getElementById('workName').value.trim();
+            const unit = document.getElementById('workUnit').value;
+            const manHours = parseFloat(document.getElementById('workManHours').value);
+            
+            if (!name || !unit || !manHours || manHours <= 0) {
+                showError('Заполните все поля корректно');
+                return;
+            }
+            
+            try {
+                // Проверяем, нет ли уже работы с таким названием
+                const { data: existingWork, error: checkError } = await supabaseClient
+                    .from('project_works')
+                    .select('id')
+                    .eq('project_id', currentProject.id)
+                    .eq('name', name)
+                    .single();
+                
+                if (existingWork) {
+                    showError('Вид работы с таким названием уже существует');
+                    return;
+                }
+                
+                // Добавляем работу
+                const { error } = await supabaseClient
+                    .from('project_works')
+                    .insert([{
+                        project_id: currentProject.id,
+                        name: name,
+                        unit: unit,
+                        man_hours: manHours,
+                        created_by: currentUser
+                    }]);
+                
+                if (error) throw error;
+                
+                // Очищаем форму
+                document.getElementById('workName').value = '';
+                document.getElementById('workManHours').value = '';
+                
+                // Обновляем список
+                refreshWorksList();
+                showMessage('Вид работы добавлен', 'success');
+                
+            } catch (error) {
+                console.error('Ошибка добавления работы:', error);
+                if (error.code === 'PGRST116') {
+                    // Работа еще не существует - это нормально
+                } else {
+                    showError('Ошибка добавления работы: ' + error.message);
+                    return;
+                }
+            }
+        }
+
+        function openEditWorkModal(workId, currentName, currentUnit, currentManHours) {
+            if (!checkPermission('manage_works')) {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            editingWorkId = workId;
+            
+            document.getElementById('editWorkName').value = currentName;
+            document.getElementById('editWorkUnit').value = currentUnit;
+            document.getElementById('editWorkManHours').value = currentManHours;
+            
+            document.getElementById('editWorkModal').style.display = 'block';
+        }
+
+        function closeEditWorkModal() {
+            editingWorkId = null;
+            document.getElementById('editWorkModal').style.display = 'none';
+        }
+
+        async function saveEditWork() {
+            if (!editingWorkId) return;
+            
+            const newName = document.getElementById('editWorkName').value.trim();
+            const newUnit = document.getElementById('editWorkUnit').value;
+            const newManHours = parseFloat(document.getElementById('editWorkManHours').value);
+            
+            if (!newName || !newUnit || !newManHours || newManHours <= 0) {
+                showError('Заполните все поля корректно');
+                return;
+            }
+            
+            try {
+                // Проверяем, нет ли уже работы с таким названием (кроме текущей)
+                const { data: existingWork, error: checkError } = await supabaseClient
+                    .from('project_works')
+                    .select('id')
+                    .eq('project_id', currentProject.id)
+                    .eq('name', newName)
+                    .neq('id', editingWorkId)
+                    .single();
+                
+                if (existingWork) {
+                    showError('Вид работы с таким названием уже существует');
+                    return;
+                }
+                
+                // Обновляем работу
+                const { error } = await supabaseClient
+                    .from('project_works')
+                    .update({
+                        name: newName,
+                        unit: newUnit,
+                        man_hours: newManHours
+                    })
+                    .eq('id', editingWorkId);
+                
+                if (error) throw error;
+                
+                // Закрываем модальное окно
+                closeEditWorkModal();
+                
+                // Обновляем список
+                refreshWorksList();
+                showMessage('Вид работы изменен', 'success');
+                
+            } catch (error) {
+                console.error('Ошибка редактирования работы:', error);
+                if (error.code === 'PGRST116') {
+                    // Другой работы с таким названием нет - это нормально
+                } else {
+                    showError('Ошибка редактирования работы: ' + error.message);
+                    return;
+                }
+            }
+        }
+
+        async function deleteWork(workId, workName) {
+            if (!checkPermission('manage_works')) {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            if (!confirm(`Удалить вид работы "${workName}"?\n\nВнимание: Если эта работа уже использовалась в отчетах, удаление может повлиять на исторические данные.`)) return;
+            
+            try {
+                const { error } = await supabaseClient
+                    .from('project_works')
+                    .delete()
+                    .eq('id', workId);
+                
+                if (error) throw error;
+                
+                // Обновляем список
+                refreshWorksList();
+                showMessage('Вид работы удален', 'success');
+                
+            } catch (error) {
+                console.error('Ошибка удаления работы:', error);
+                showError('Ошибка удаления работы');
+            }
+        }
+
+        // ==================== ФУНКЦИИ ДЛЯ ОТЧЕТОВ ====================
+
+        // Обновление селекта видов работ для отчетов
+        async function updateWorkTypeSelectForReports() {
+            if (!currentProject) return;
+            
+            try {
+                const { data: works, error } = await supabaseClient
+                    .from('project_works')
+                    .select('*')
+                    .eq('project_id', currentProject.id)
+                    .order('name');
+                
+                if (error) throw error;
+                
+                const select = document.getElementById('workType');
+                const currentValue = select.value;
+                
+                select.innerHTML = '<option value="">-- Выберите вид работы --</option>';
+                
+                if (works && works.length > 0) {
+                    works.forEach(work => {
+                        const option = document.createElement('option');
+                        option.value = work.id;
+                        option.textContent = `${work.name} (${work.unit}, ${formatNumber(work.man_hours)} ч)`;
+                        select.appendChild(option);
+                    });
+                }
+                
+                select.value = currentValue;
+                
+            } catch (error) {
+                console.error('Ошибка загрузки видов работ для отчета:', error);
+            }
+        }
+
+        // Обновление селекта рабочих для отчетов
+        async function updateWorkerSelectForReports() {
+            if (!currentProject) return;
+            
+            try {
+                // Получаем ID рабочих проекта
+                const { data: projectWorkers, error: workersError } = await supabaseClient
+                    .from('project_workers')
+                    .select('worker_id')
+                    .eq('project_id', currentProject.id);
+                
+                if (workersError) throw workersError;
+                
+                const addedWorkerIds = projectWorkers.map(pw => pw.worker_id);
+                
+                if (addedWorkerIds.length === 0) {
+                    const select = document.getElementById('workerToAdd');
+                    select.innerHTML = '<option value="">-- Выберите рабочего --</option>';
+                    select.innerHTML += '<option value="" disabled>Нет рабочих на объекте</option>';
+                    return;
+                }
+                
+                // Получаем полную информацию о рабочих проекта
+                const { data: projectWorkersInfo, error: infoError } = await supabaseClient
+                    .from('global_workers')
+                    .select('*')
+                    .in('id', addedWorkerIds)
+                    .order('name');
+                
+                if (infoError) throw infoError;
+                
+                const select = document.getElementById('workerToAdd');
+                const currentValue = select.value;
+                
+                select.innerHTML = '<option value="">-- Выберите рабочего --</option>';
+                
+                if (projectWorkersInfo && projectWorkersInfo.length > 0) {
+                    projectWorkersInfo.forEach(worker => {
+                        const option = document.createElement('option');
+                        option.value = worker.id;
+                        option.textContent = worker.name;
+                        select.appendChild(option);
+                    });
+                } else {
+                    select.innerHTML += '<option value="" disabled>Нет рабочих на объекте</option>';
+                }
+                
+                select.value = currentValue;
+                
+            } catch (error) {
+                console.error('Ошибка загрузки рабочих для отчета:', error);
+            }
+        }
+
+        // Создание или обновление бригады
+        async function createOrUpdateBrigade() {
+            if (!checkPermission('create_reports') && !checkPermission('edit_all')) {
+                showError('Доступ запрещен');
+                return;
+            }
+
+            const date = document.getElementById('reportDate').value;
+            const brigadeName = document.getElementById('brigadeNameInput').value.trim();
+
+            if (!date || !brigadeName) {
+                showError('Выберите дату и введите название бригады');
+                return;
+            }
+
+            currentBrigade = {
+                date: date,
+                name: brigadeName,
+                members: [],
+                works: []
+            };
+
+            document.getElementById('brigadeSection').style.display = 'block';
+            document.getElementById('brigadeName').textContent = brigadeName;
+            document.getElementById('teamMembersList').innerHTML = '';
+            document.getElementById('reportWorksList').innerHTML = '';
+            updateTeamStats();
+            updateWorkerSelectForReports();
+            updateWorkTypeSelectForReports();
+            
+            showMessage('Бригада создана. Теперь добавьте рабочих и работы', 'success');
+        }
+
+        // Добавление рабочего в бригаду
+        async function addTeamMember() {
+            if (!currentBrigade) {
+                showError('Сначала создайте бригаду');
+                return;
+            }
+
+            const workerId = document.getElementById('workerToAdd').value;
+            const shiftSize = parseFloat(document.getElementById('shiftSize').value);
+
+            if (!workerId) {
+                showError('Выберите рабочего');
+                return;
+            }
+
+            try {
+                // Получаем информацию о рабочем
+                const { data: worker, error } = await supabaseClient
+                    .from('global_workers')
+                    .select('id, name')
+                    .eq('id', workerId)
+                    .single();
+                
+                if (error) throw error;
+
+                // Проверяем, не добавлен ли уже этот рабочий
+                if (currentBrigade.members.some(m => m.id === worker.id)) {
+                    showError('Этот рабочий уже в бригаде');
+                    return;
+                }
+
+                currentBrigade.members.push({
+                    id: worker.id,
+                    name: worker.name,
+                    shift: shiftSize
+                });
+
+                document.getElementById('workerToAdd').value = '';
+                refreshTeamMembersList();
+                updateTeamStats();
+                
+            } catch (error) {
+                console.error('Ошибка добавления рабочего:', error);
+                showError('Ошибка добавления рабочего в бригаду');
+            }
+        }
+
+        // Обновление списка рабочих в бригаде
+        function refreshTeamMembersList() {
+            const list = document.getElementById('teamMembersList');
+            
+            if (!currentBrigade || currentBrigade.members.length === 0) {
+                list.innerHTML = '<p style="color: #999;">Нет добавленных рабочих</p>';
+                return;
+            }
+
+            list.innerHTML = currentBrigade.members.map(m => `
+                <div class="team-member">
+                    <div class="team-member-info">
+                        <strong>${m.name}</strong>
+                        <small>Смена: ${m.shift === 11 ? 'Полная (11 ч)' : 'Половина (5,5 ч)'}</small>
+                    </div>
+                    <button class="team-member-remove" onclick="removeTeamMember('${m.id}')">Удалить</button>
+                </div>
+            `).join('');
+        }
+
+        // Удаление рабочего из бригады
+        function removeTeamMember(workerId) {
+            currentBrigade.members = currentBrigade.members.filter(m => m.id !== workerId);
+            refreshTeamMembersList();
+            updateTeamStats();
+        }
+
+        // Добавление работы в отчет
+        async function addWorkToReport() {
+            if (!currentBrigade) {
+                showError('Сначала создайте бригаду');
+                return;
+            }
+
+            const workId = document.getElementById('workType').value;
+            const volume = parseFloat(document.getElementById('workVolume').value);
+
+            if (!workId || !volume || volume <= 0) {
+                showError('Выберите вид работы и введите объем');
+                return;
+            }
+
+            try {
+                // Получаем информацию о работе
+                const { data: work, error } = await supabaseClient
+                    .from('project_works')
+                    .select('id, name, unit, man_hours')
+                    .eq('id', workId)
+                    .single();
+                
+                if (error) throw error;
+
+                currentBrigade.works.push({
+                    id: work.id,
+                    name: work.name,
+                    unit: work.unit,
+                    manHours: parseFloat(work.man_hours),
+                    volume: volume
+                });
+
+                document.getElementById('workType').value = '';
+                document.getElementById('workVolume').value = '';
+                refreshReportWorksList();
+                updateTeamStats();
+                
+            } catch (error) {
+                console.error('Ошибка добавления работы:', error);
+                showError('Ошибка добавления работы в отчет');
+            }
+        }
+
+        // Обновление списка работ в отчете
+        function refreshReportWorksList() {
+            const list = document.getElementById('reportWorksList');
+            
+            if (!currentBrigade || currentBrigade.works.length === 0) {
+                list.innerHTML = '<p style="color: #999;">Нет добавленных работ</p>';
+                return;
+            }
+
+            list.innerHTML = currentBrigade.works.map((w, i) => `
+                <div class="work-item">
+                    <div class="work-item-info">
+                        <strong>${w.name}</strong>
+                        <small>${formatNumber(w.volume)} ${w.unit} × ${formatNumber(w.manHours)} ч/${w.unit} = ${formatNumber(w.volume * w.manHours)} ч</small>
+                    </div>
+                    <button class="work-item-remove" onclick="removeWorkFromReport(${i})">Удалить</button>
+                </div>
+            `).join('');
+        }
+
+        // Удаление работы из отчета
+        function removeWorkFromReport(index) {
+            currentBrigade.works.splice(index, 1);
+            refreshReportWorksList();
+            updateTeamStats();
+        }
+
+        // Обновление статистики бригады
+        function updateTeamStats() {
+            if (!currentBrigade) return;
+            
+            const teamCount = currentBrigade.members.length;
+            const totalManHours = currentBrigade.works.reduce((sum, w) => sum + (w.volume * w.manHours), 0);
+            const totalShiftHours = currentBrigade.members.reduce((sum, m) => sum + m.shift, 0);
+            const avgPerWorker = totalShiftHours > 0 ? totalManHours / totalShiftHours : 0;
+            const utilizationRate = totalShiftHours > 0 ? (totalManHours / totalShiftHours) * 100 : 0;
+
+            document.getElementById('teamCount').textContent = teamCount;
+            document.getElementById('totalManHours').textContent = formatNumber(totalManHours);
+            document.getElementById('avgPerWorker').textContent = formatNumber(avgPerWorker);
+            document.getElementById('utilizationRate').textContent = `${formatNumber(utilizationRate)}%`;
+        }
+
+        // Очистка формы отчета
+        function clearReport() {
+            if (confirm('Очистить форму отчета? Все несохраненные данные будут потеряны.')) {
+                document.getElementById('brigadeSection').style.display = 'none';
+                document.getElementById('reportDate').value = '';
+                document.getElementById('brigadeNameInput').value = '';
+                currentBrigade = null;
+                showMessage('Форма очищена', 'success');
+            }
+        }
+
+        // Сохранение отчета
+        async function saveReport() {
+            if (!currentBrigade || currentBrigade.members.length === 0) {
+                showError('Добавьте рабочих в бригаду');
+                return;
+            }
+
+            if (currentBrigade.works.length === 0) {
+                showError('Добавьте работы');
+                return;
+            }
+
+            const totalManHours = currentBrigade.works.reduce((sum, w) => sum + (w.volume * w.manHours), 0);
+            const totalShiftHours = currentBrigade.members.reduce((sum, m) => sum + m.shift, 0);
+            const hoursPerShiftUnit = totalShiftHours > 0 ? totalManHours / totalShiftHours : 0;
+
+            try {
+                // Сохраняем отчет
+                const { data: report, error: reportError } = await supabaseClient
+                    .from('reports')
+                    .insert([{
+                        project_id: currentProject.id,
+                        date: currentBrigade.date,
+                        brigade_name: currentBrigade.name,
+                        members: currentBrigade.members,
+                        works: currentBrigade.works,
+                        total_man_hours: totalManHours,
+                        per_worker_hours: hoursPerShiftUnit,
+                        created_by: currentUser
+                    }])
+                    .select()
+                    .single();
+
+                if (reportError) throw reportError;
+
+                // Сохраняем часы в табель объекта
+                const timesheetEntries = currentBrigade.members.map(member => ({
+                    project_id: currentProject.id,
+                    worker_id: member.id,
+                    date: currentBrigade.date,
+                    hours: roundToTenth(hoursPerShiftUnit * member.shift)
+                }));
+
+                // Используем upsert для обновления существующих записей
+                for (const entry of timesheetEntries) {
+                    const { error: upsertError } = await supabaseClient
+                        .from('timesheet_entries')
+                        .upsert(entry, {
+                            onConflict: 'project_id,worker_id,date'
+                        });
+                    
+                    if (upsertError) throw upsertError;
+                }
+
+                showMessage('Отчет сохранен успешно! Часы добавлены в табель объекта', 'success');
+                
+                // Очищаем форму и закрываем секцию создания отчета
+                document.getElementById('brigadeSection').style.display = 'none';
+                document.getElementById('reportDate').value = '';
+                document.getElementById('brigadeNameInput').value = '';
+                currentBrigade = null;
+                
+                // Обновляем интерфейс
+                refreshReportUI();
+                updateTimesheet();
+                
+            } catch (error) {
+                console.error('Ошибка сохранения отчета:', error);
+                showError('Ошибка сохранения отчета: ' + error.message);
+            }
+        }
+
+        // Редактирование отчета
+        async function editReport(reportId) {
+            // ИЗМЕНЕНО: теперь инженеры также могут редактировать отчеты
+            if (!checkPermission('edit_reports')) {
+                showError('Доступ запрещен');
+                return;
+            }
+            
+            try {
+                // Получаем отчет
+                const { data: report, error } = await supabaseClient
+                    .from('reports')
+                    .select('*')
+                    .eq('id', reportId)
+                    .single();
+                
+                if (error) throw error;
+
+                // Заполняем форму данными отчета
+                currentBrigade = {
+                    date: report.date,
+                    name: report.brigade_name,
+                    members: report.members,
+                    works: report.works
+                };
+
+                document.getElementById('reportDate').value = report.date;
+                document.getElementById('brigadeNameInput').value = report.brigade_name;
+                document.getElementById('brigadeSection').style.display = 'block';
+                document.getElementById('brigadeName').textContent = report.brigade_name;
+                refreshTeamMembersList();
+                refreshReportWorksList();
+                updateTeamStats();
+                updateWorkerSelectForReports();
+                updateWorkTypeSelectForReports();
+
+                // Удаляем старый отчет
+                await deleteReport(reportId, true);
+                
+                showMessage('Отчет загружен для редактирования', 'success');
+                
+            } catch (error) {
+                console.error('Ошибка редактирования отчета:', error);
+                showError('Ошибка редактирования отчета');
+            }
+        }
+
+        // Удаление отчета
+        async function deleteReport(reportId, silent = false) {
+            // ИЗМЕНЕНО: теперь инженеры также могут удалять отчеты
+            if (!checkPermission('delete_reports')) {
+                showError('Доступ запрещен');
+                return;
+            }
+
+            if (!silent && !confirm('Удалить отчет? Это удалит часы из табеля объекта.')) return;
+
+            try {
+                // Сначала получаем отчет чтобы узнать рабочих и дату
+                const { data: report, error: fetchError } = await supabaseClient
+                    .from('reports')
+                    .select('*')
+                    .eq('id', reportId)
+                    .single();
+
+                if (fetchError) throw fetchError;
+
+                // Удаляем часы из табеля объекта
+                for (const member of report.members) {
+                    const { error: deleteError } = await supabaseClient
+                        .from('timesheet_entries')
+                        .delete()
+                        .eq('project_id', currentProject.id)
+                        .eq('worker_id', member.id)
+                        .eq('date', report.date);
+                    
+                    if (deleteError) throw deleteError;
+                }
+
+                // Удаляем отчет
+                const { error: deleteReportError } = await supabaseClient
+                    .from('reports')
+                    .delete()
+                    .eq('id', reportId);
+
+                if (deleteReportError) throw deleteReportError;
+
+                if (!silent) {
+                    showMessage('Отчет удален', 'success');
+                    refreshReportUI();
+                    updateTimesheet();
+                }
+                
+            } catch (error) {
+                console.error('Ошибка удаления отчета:', error);
+                if (!silent) showError('Ошибка удаления отчета');
+            }
+        }
+
+        // Обновление интерфейса отчетов
+        async function refreshReportUI() {
+            if (!currentProject) return;
+            
+            try {
+                const { data: reports, error } = await supabaseClient
+                    .from('reports')
+                    .select('*')
+                    .eq('project_id', currentProject.id)
+                    .order('date', { ascending: false });
+                
+                if (error) throw error;
+                
+                const container = document.getElementById('reportsList');
+
+                if (!reports || reports.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">Нет отчетов</p>';
+                    return;
+                }
+
+                // Группируем отчеты по дате
+                const reportsByDate = {};
+                reports.forEach(r => {
+                    if (!reportsByDate[r.date]) {
+                        reportsByDate[r.date] = [];
+                    }
+                    reportsByDate[r.date].push(r);
+                });
+
+                const sortedDates = Object.keys(reportsByDate).sort().reverse();
+
+                const formatDate = (dateStr) => {
+                    const date = new Date(dateStr + 'T00:00:00');
+                    return date.toLocaleString('ru-RU', { 
+                        weekday: 'long', 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric' 
+                    });
+                };
+
+                let html = '<h3 style="margin-top: 30px; margin-bottom: 20px;">Сохраненные отчеты</h3>';
+
+                sortedDates.forEach(date => {
+                    const formattedDate = formatDate(date);
+                    const dateReports = reportsByDate[date];
+                    
+                    html += `
+                        <div style="margin-bottom: 30px;">
+                            <div class="date-group-header" onclick="toggleDateGroup(this)">
+                                <div>
+                                    <h3>📅 ${formattedDate}</h3>
+                                    <p>${dateReports.length} отчет${dateReports.length > 1 ? 'ов' : 'а'}</p>
+                                </div>
+                                <span>▼</span>
+                            </div>
+                            <div class="date-group-content" style="display: none;">
+                                ${dateReports.map(r => {
+                                    // ИЗМЕНЕНО: теперь инженеры также могут редактировать и удалять отчеты
+                                    const canDelete = checkPermission('delete_reports');
+                                    const canEdit = checkPermission('edit_reports');
+                                    
+                                    return `
+                                        <div class="report-item">
+                                            <div class="report-header">
+                                                <div class="report-title">
+                                                    <h3>${r.brigade_name}</h3>
+                                                    <p>Создано: ${new Date(r.created_at).toLocaleString('ru-RU')}</p>
+                                                </div>
+                                                <div>
+                                                    ${canEdit ? `<button class="btn-sm btn-info" onclick="editReport('${r.id}')">Редактировать</button>` : ''}
+                                                    ${canDelete ? `<button class="btn-sm btn-danger" onclick="deleteReport('${r.id}')">Удалить отчет</button>` : ''}
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <strong>Рабочие (${r.members.length}):</strong>
+                                                <div style="margin: 10px 0; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+                                                    ${r.members.map(m => `<div>• ${m.name} (${formatNumber(m.shift)} ч)</div>`).join('')}
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <strong>Выполненные работы:</strong>
+                                                <div style="margin: 10px 0;">
+                                                    ${r.works.map(w => `
+                                                        <div style="padding: 8px; background: #f8f9fa; border-radius: 5px; margin-bottom: 8px;">
+                                                            ${w.name}: ${formatNumber(w.volume)} ${w.unit} × ${formatNumber(w.manHours)} ч/${w.unit} = ${formatNumber(w.volume * w.manHours)} ч
+                                                        </div>
+                                                    `).join('')}
+                                                </div>
+                                            </div>
+                                            <div class="report-stats">
+                                                <div class="report-stat">
+                                                    <label>Общая трудоемкость</label>
+                                                    <div class="report-stat-value">${formatNumber(r.total_man_hours)} ч</div>
+                                                </div>
+                                                <div class="report-stat">
+                                                    <label>Нагрузка на 1 ч смены</label>
+                                                    <div class="report-stat-value">${formatNumber(r.per_worker_hours)} ч</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Ошибка обновления списка отчетов:', error);
+                const container = document.getElementById('reportsList');
+                container.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">Ошибка загрузки данных</p>';
+            }
+        }
+
+        function toggleDateGroup(element) {
+            const content = element.nextElementSibling;
+            const arrow = element.querySelector('span');
+            
+            if (content.style.display === 'none') {
+                content.style.display = 'block';
+                arrow.style.transform = 'rotate(0deg)';
+            } else {
+                content.style.display = 'none';
+                arrow.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        // ==================== ФУНКЦИИ ТАБЕЛЯ ОБЪЕКТА ====================
+        async function updateTimesheet() {
+            const monthInput = document.getElementById('timesheetMonth').value;
+            if (!monthInput) {
+                // Устанавливаем текущий месяц по умолчанию
+                const today = new Date();
+                const currentMonth = today.toISOString().slice(0, 7);
+                document.getElementById('timesheetMonth').value = currentMonth;
+                monthInput = currentMonth;
+            }
+
+            const [year, month] = monthInput.split('-');
+            const daysInMonth = new Date(year, month, 0).getDate();
+            
+            try {
+                // Получаем рабочих проекта и их часы за месяц
+                const { data, error } = await supabaseClient
+                    .from('timesheet_entries')
+                    .select(`
+                        hours,
+                        date,
+                        worker_id,
+                        global_workers!inner (
+                            id, name
+                        )
+                    `)
+                    .eq('project_id', currentProject.id)
+                    .gte('date', `${year}-${month}-01`)
+                    .lte('date', `${year}-${month}-${daysInMonth}`)
+                    .order('global_workers(name)');
+
+                if (error) throw error;
+                
+                // Группируем по рабочим
+                const workersMap = {};
+                data.forEach(entry => {
+                    const workerId = entry.worker_id;
+                    if (!workersMap[workerId]) {
+                        workersMap[workerId] = {
+                            id: workerId,
+                            name: entry.global_workers.name,
+                            days: {}
+                        };
+                    }
+                    workersMap[workerId].days[entry.date] = entry.hours;
+                });
+                
+                // Получаем всех рабочих проекта для отображения
+                const { data: allWorkers, error: workersError } = await supabaseClient
+                    .from('project_workers')
+                    .select(`
+                        worker_id,
+                        global_workers!inner (
+                            id, name
+                        )
+                    `)
+                    .eq('project_id', currentProject.id)
+                    .order('global_workers(name)');
+                
+                if (workersError) throw workersError;
+                
+                let html = '<div style="overflow-x: auto;"><div class="timesheet-grid">';
+                html += '<div class="timesheet-cell header">ФИО</div>';
+                
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const day = String(i).padStart(2, '0');
+                    html += `<div class="timesheet-cell header">${i}</div>`;
+                }
+
+                allWorkers.forEach(pw => {
+                    const worker = workersMap[pw.worker_id] || {
+                        id: pw.worker_id,
+                        name: pw.global_workers.name,
+                        days: {}
+                    };
+                    
+                    html += `<div class="timesheet-cell name">${worker.name}</div>`;
+                    
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const date = `${year}-${month}-${String(day).padStart(2, '0')}`;
+                        const hours = worker.days[date];
+                        
+                        if (hours) {
+                            html += `<div class="timesheet-cell has-hours clickable" onclick="showDailyReports('${date}')" title="Нажмите для просмотра отчетов за ${date}">${formatNumber(hours)}</div>`;
+                        } else {
+                            html += `<div class="timesheet-cell"></div>`;
+                        }
+                    }
+                });
+                
+                html += '</div></div>';
+                document.getElementById('timesheetTableContainer').innerHTML = html;
+                
+            } catch (error) {
+                console.error('Ошибка загрузки табеля объекта:', error);
+                showError('Ошибка загрузки табеля объекта');
+            }
+        }
+
+        // Показать отчеты за день
+        async function showDailyReports(date) {
+            selectedDateForModal = date;
+            const modal = document.getElementById('dailyReportsModal');
+            const modalDate = document.getElementById('modalDate');
+            const content = document.getElementById('dailyReportsContent');
+            
+            const dateObj = new Date(date + 'T00:00:00');
+            const formattedDate = dateObj.toLocaleString('ru-RU', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            modalDate.textContent = formattedDate;
+            
+            try {
+                const { data: dailyReports, error } = await supabaseClient
+                    .from('reports')
+                    .select('*')
+                    .eq('project_id', currentProject.id)
+                    .eq('date', date)
+                    .order('created_at', { ascending: false });
+                
+                if (error) throw error;
+                
+                if (!dailyReports || dailyReports.length === 0) {
+                    content.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Нет отчетов за эту дату</p>';
+                } else {
+                    content.innerHTML = dailyReports.map(r => `
+                        <div class="report-item" style="margin-bottom: 15px;">
+                            <div class="report-header">
+                                <div class="report-title">
+                                    <h3>${r.brigade_name}</h3>
+                                    <p>Создано: ${new Date(r.created_at).toLocaleString('ru-RU')}</p>
+                                </div>
+                            </div>
+                            <div>
+                                <strong>Рабочие (${r.members.length}):</strong>
+                                <div style="margin: 10px 0; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+                                    ${r.members.map(m => `<div>• ${m.name} (${formatNumber(m.shift)} ч)</div>`).join('')}
+                                </div>
+                            </div>
+                            <div>
+                                <strong>Выполненные работы:</strong>
+                                <div style="margin: 10px 0;">
+                                    ${r.works.map(w => `
+                                        <div style="padding: 8px; background: #f8f9fa; border-radius: 5px; margin-bottom: 8px;">
+                                            ${w.name}: ${formatNumber(w.volume)} ${w.unit} × ${formatNumber(w.manHours)} ч/${w.unit} = ${formatNumber(w.volume * w.manHours)} ч
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="report-stats">
+                                <div class="report-stat">
+                                    <label>Общая трудоемкость</label>
+                                    <div class="report-stat-value">${formatNumber(r.total_man_hours)} ч</div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                
+                modal.style.display = 'block';
+            } catch (error) {
+                console.error('Ошибка загрузки ежедневных отчетов:', error);
+                content.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Ошибка загрузки данных</p>';
+            }
+        }
+
+        function closeDailyReportsModal() {
+            document.getElementById('dailyReportsModal').style.display = 'none';
+            selectedDateForModal = null;
+        }
+
+        // Экспорт табеля объекта в Excel
+        async function exportTimesheet() {
+            const monthInput = document.getElementById('timesheetMonth').value;
+            if (!monthInput) {
+                alert('Выберите месяц');
+                return;
+            }
+
+            try {
+                const [year, month] = monthInput.split('-');
+                const daysInMonth = new Date(year, month, 0).getDate();
+                
+                // Получаем данные табеля объекта
+                const { data: timesheetData, error } = await supabaseClient
+                    .from('timesheet_entries')
+                    .select(`
+                        hours,
+                        date,
+                        worker_id,
+                        global_workers!inner (
+                            id, name
+                        )
+                    `)
+                    .eq('project_id', currentProject.id)
+                    .gte('date', `${year}-${month}-01`)
+                    .lte('date', `${year}-${month}-${daysInMonth}`)
+                    .order('global_workers(name)');
+
+                if (error) throw error;
+                
+                // Получаем всех рабочих проекта
+                const { data: allWorkers, error: workersError } = await supabaseClient
+                    .from('project_workers')
+                    .select(`
+                        worker_id,
+                        global_workers!inner (
+                            id, name
+                        )
+                    `)
+                    .eq('project_id', currentProject.id)
+                    .order('global_workers(name)');
+                
+                if (workersError) throw workersError;
+                
+                // Группируем данные
+                const workersMap = {};
+                timesheetData.forEach(entry => {
+                    const workerId = entry.worker_id;
+                    if (!workersMap[workerId]) {
+                        workersMap[workerId] = {
+                            id: workerId,
+                            name: entry.global_workers.name,
+                            days: {}
+                        };
+                    }
+                    workersMap[workerId].days[entry.date] = entry.hours;
+                });
+                
+                // Создаем данные для Excel
+                const wsData = [];
+                const header = ['ФИО'];
+                for (let i = 1; i <= daysInMonth; i++) {
+                    header.push(i.toString());
+                }
+                header.push('Итого');
+                wsData.push(header);
+                
+                allWorkers.forEach(pw => {
+                    const worker = workersMap[pw.worker_id] || {
+                        id: pw.worker_id,
+                        name: pw.global_workers.name,
+                        days: {}
+                    };
+                    
+                    const row = [worker.name];
+                    let totalHours = 0;
+                    
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const date = `${year}-${month}-${String(day).padStart(2, '0')}`;
+                        const hours = worker.days[date];
+                        const hoursValue = hours ? parseFloat(hours) : 0;
+                        row.push(hours > 0 ? formatNumber(hours) : '');
+                        totalHours += hoursValue;
+                    }
+                    
+                    row.push(formatNumber(totalHours));
+                    wsData.push(row);
+                });
+                
+                // Создаем Excel файл
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                
+                // Настраиваем ширину колонок
+                const cols = [{wch: 25}]; // ФИО
+                for (let i = 1; i <= daysInMonth; i++) {
+                    cols.push({wch: 8});
+                }
+                cols.push({wch: 10}); // Итого
+                ws['!cols'] = cols;
+                
+                XLSX.utils.book_append_sheet(wb, ws, 'Табель');
+                
+                const monthName = new Date(year, month - 1).toLocaleString('ru-RU', { month: 'long', year: 'numeric' });
+                const fileName = `Табель_${currentProject.name.replace(/[<>:"/\\|?*]/g, '_')}_${monthName.replace(/[<>:"/\\|?*]/g, '_')}.xlsx`;
+                
+                XLSX.writeFile(wb, fileName);
+                
+            } catch (error) {
+                console.error('Ошибка при экспорте:', error);
+                showError('Ошибка при экспорте файла: ' + error.message);
+            }
+        }
+
+        // ==================== ОБЩИЕ ФУНКЦИИ ОБНОВЛЕНИЯ ====================
+        async function refreshAllUI() {
+            if (currentProject) {
+                await refreshProjectWorkersList();
+                await refreshWorksList();
+                await refreshReportUI();
+                
+                // Устанавливаем сегодняшнюю дату в форме отчетов
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('reportDate').value = today;
+                
+                // Устанавливаем текущий месяц в табеле
+                const currentMonth = new Date().toISOString().slice(0, 7);
+                document.getElementById('timesheetMonth').value = currentMonth;
+                
+                // Обновляем табель
+                await updateTimesheet();
+            }
+        }
+
+        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Страница загружена');
+            
+            // Инициализируем Supabase
+            if (!initializeSupabase()) {
+                return;
+            }
+            
+            // Назначаем обработчики
+            document.getElementById('loginButton').addEventListener('click', login);
+            document.getElementById('logoutButton').addEventListener('click', logout);
+            document.getElementById('registerUserButton').addEventListener('click', registerNewUser);
+            document.getElementById('createProjectButton').addEventListener('click', createProject);
+            document.getElementById('addGlobalWorkerButton').addEventListener('click', addGlobalWorker);
+            document.getElementById('accessProjectButton').addEventListener('click', accessProjectByCode);
+            document.getElementById('addWorkerToProjectBtn').addEventListener('click', addWorkerToProject);
+            document.getElementById('addWorkBtn').addEventListener('click', addWork);
+            document.getElementById('saveEditWorkBtn').addEventListener('click', saveEditWork);
+            document.getElementById('createOrUpdateBrigadeBtn').addEventListener('click', createOrUpdateBrigade);
+            document.getElementById('addTeamMemberBtn').addEventListener('click', addTeamMember);
+            document.getElementById('addWorkToReportBtn').addEventListener('click', addWorkToReport);
+            document.getElementById('saveReportBtn').addEventListener('click', saveReport);
+            document.getElementById('saveDraftBtn').addEventListener('click', () => showMessage('Функция черновика в разработке', 'info'));
+            document.getElementById('clearReportBtn').addEventListener('click', clearReport);
+            document.getElementById('updateTimesheetBtn').addEventListener('click', updateTimesheet);
+            document.getElementById('exportTimesheetBtn').addEventListener('click', exportTimesheet);
+            
+            // Вход по Enter
+            document.getElementById('loginPassword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    login();
+                }
+            });
+            
+            // Авто-фокус на поле логина
+            document.getElementById('loginUsername').focus();
+            
+            // Закрытие модальных окон при клике вне их
+            window.addEventListener('click', (event) => {
+                const dailyModal = document.getElementById('dailyReportsModal');
+                const editModal = document.getElementById('editWorkModal');
+                
+                if (event.target === dailyModal) {
+                    closeDailyReportsModal();
+                }
+                if (event.target === editModal) {
+                    closeEditWorkModal();
+                }
+            });
+            
+            // Устанавливаем сегодняшнюю дату в форме отчетов при загрузке
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('reportDate').value = today;
+            
+            // Устанавливаем текущий месяц в табеле
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            document.getElementById('timesheetMonth').value = currentMonth;
+        });
+    </script>
+</body>
+</html>
